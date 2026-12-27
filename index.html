@@ -831,9 +831,17 @@ function hammer(S){
  S.log.unshift({id:p.id,team:L.leader,price:L.bid});
  S.lot=null;
 }
+/* reject and reopen: the other teams pick the bidding back up near the rejected figure */
 function rejectSale(S){
- const L=S.lot,p=S.players[L.id];p.barred.push(L.leader);
- L.limits[L.leader]=0;L.bid=0;L.leader=null;L.bids=[];L.pending=false;
+ const L=S.lot,p=S.players[L.id],prev=L.bid,floor=Math.max(p.base,(p.lo||0)*100);p.barred.push(L.leader);
+ const cands=S.teams.map(t=>({i:t.i,max:maxBid(S,t,p),want:wantOf(S,t,p),r:rand(S)})).filter(x=>x.max>=floor)
+  .sort((a,b)=>(b.max>=prev)-(a.max>=prev)||(b.want>0)-(a.want>0)||b.want*(.6+b.r)-a.want*(.6+a.r)||b.max-a.max);
+ const limits=S.teams.map(()=>0);L.bid=0;L.leader=null;L.bids=[];L.pending=false;L.call=0;
+ if(!cands.length){L.limits=limits;return}
+ const target=Math.max(floor,Math.min(prev,Math.floor(cands[0].max/25)*25));
+ const able=cands.filter(x=>x.max>=target).slice(0,3);able.forEach(x=>limits[x.i]=target);
+ /* a short climb back up; a lone bidder comes straight in at the figure */
+ L.limits=limits;L.top=target;L.open=able.length>1?Math.max(floor,target-4*step(target-1)):target;
 }
 function passLot(S){S.lot.leader=null;S.lot.bid=0;hammer(S)}
 /* after the auction: why a team cannot sign this player at this price, or '' */
