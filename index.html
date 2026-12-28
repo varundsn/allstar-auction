@@ -261,9 +261,33 @@ body{margin:0}
 .idf small{font-size:11px;opacity:1}.idf b{font-size:19px;white-space:nowrap}
 .idc[style*="--on:#0b0b0c"] .idf{background:#ffffff52}
 @media(max-width:520px){.cards.idg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.idc{padding-left:9px;padding-right:9px}.idf{margin-left:-9px;margin-right:-9px;padding:8px 9px;flex-wrap:wrap}.idn h4{font-size:17px}}
+/* team-owned blocks take the team colour as their base, in both modes */
+.tile,.brow,.squadhead,.teamview,.teamsum article,.teamfill,[data-mode="light"] .tile,[data-mode="light"] .brow{--fg:var(--on);--mute:color-mix(in srgb,var(--on) 82%,var(--c));--line:color-mix(in srgb,var(--on) 30%,transparent);--panel:color-mix(in srgb,var(--on) 11%,transparent);--soft:var(--panel);--bad:var(--on)}
+.tile,.squadhead,.teamview,.teamsum article,.teamfill,.brow,button.brow.on,.tile.on,.brow.on,.brow:hover,[data-mode="light"] .tile.on,[data-mode="light"] .brow.on{background:var(--c);color:var(--on);border-color:var(--c)}
+.tile small,.tile .mood,.tile .roles .low,.brow small,.teamview small,.squadhead small,.teamsum article small,.teamfill small{color:var(--mute)}
+.tile.on,.brow.on{box-shadow:inset 0 0 0 3px var(--on)}.brow:hover{filter:brightness(1.08)}
+.tile .slotbar,[data-mode="light"] .tile.on .slotbar{background:color-mix(in srgb,var(--on) 25%,transparent)}.tile .slotbar i,[data-mode="light"] .tile.on .slotbar i{background:var(--on)}
+.tile svg path:first-child,.tile.on svg path:first-child{stroke:var(--on)}
+.tile .logo,.brow .logo,.squadhead .logo,.teamsum .logo,.teamfill .logo{border-color:var(--on)}
+.blist{display:flex;flex-direction:column;gap:5px}
+.teamview{border-radius:20px;padding:12px}.teamview .squadhead{background:var(--card);border:0}
+.teamview .needs button{background:var(--card);color:var(--on);border:1px solid var(--line)}
+.teamview .needs button.low,.teamview .shape .low{border:2px dashed var(--on);color:var(--on)}
+.teamview .needs small,.teamview .needs span,.teamview .sethead span{color:var(--mute)}
+.teamview .shape span{background:var(--card)}.teamview .card{background:var(--card);color:var(--on);border-color:var(--line)}
+.teamview .idc{background:var(--card);border-color:var(--line)}.teamview .idc::before{background:var(--c)}
+.teamsum h4,.teamsum dt{color:var(--mute)}
+.brow .bbar,[data-mode="light"] .brow .bbar{background:color-mix(in srgb,var(--on) 25%,transparent)}.brow .bbar i{background:var(--on)}
+.teamview .panel{background:var(--card);border-color:var(--line);color:var(--on)}
+.teamview button,.teamview select,.teamfill select{background:var(--card);color:var(--on);border-color:var(--line)}.teamview button.go{background:var(--on);color:var(--c);border-color:var(--on)}
+.teamview .needs button{background:var(--card)}.teamview option,.teamfill option{background:#fff;color:#000}
+.teamview .plan .who small,.teamview .bar label,.teamview .err{color:var(--mute)}.teamview .err{color:var(--on);font-weight:700}
+.stat,.rank li{--fg:var(--on);--mute:color-mix(in srgb,var(--on) 82%,var(--c));--line:color-mix(in srgb,var(--on) 30%,transparent);background:var(--c);color:var(--on);border-color:var(--c)}
+.stat small,.rank li small,.rank li .n{color:var(--mute)}.stat .logo,.rank .logo{border-color:var(--on)}
+.rank{display:flex;flex-direction:column;gap:5px;margin-top:6px}.rank li{border-radius:12px;padding-right:12px;box-shadow:none;border:0}
+.teamview .list .who,.teamview .list li{color:var(--on)}.teamview .list li{border-color:var(--line)}
+@media(max-width:520px){.teamview{padding:8px}}
 </style>
-</head>
-<body>
 <div class="app">
 <aside class="side"><h1><span class="mark" aria-hidden="true"></span>All Star Auction</h1><nav id="nav" aria-label="Sections"></nav><div id="sidefoot"></div></aside>
 <main id="main"></main>
@@ -569,11 +593,11 @@ const TAGS={"Rohit Sharma":["OPN"],"Rishabh Pant":["MDL"],"Virat Kohli":["OPN"],
 /* Auction engine. Money is in lakhs (100 = 1 crore). */
 const SQUAD=25, PURSE=20000, STAR=4000, MIN_IND=10, MAX_CTRY=5;
 const TEAMS=[
- ['STR','Storm Riders','#2670ad','bolt'],['RRN','Royal Renegades','#a92c30','crown'],
- ['DSK','Desert Kings','#c8a144','sun'],['SVW','Savage Wolves','#5b5e66','fang'],
- ['BLH','Blaze Hunters','#c66a24','flame'],['PHR','Phantom Raiders','#7745a8','mask'],
- ['IRF','Iron Falcons','#a9afb8','wing'],['VNV','Venom Vipers','#6e9e35','diamond'],
- ['MMV','Mighty Mavericks','#892641','horns'],['THK','Thunder Hawks','#5aa3c4','peak']];
+ ['STR','Storm Riders','#0a6cff','bolt'],['RRN','Royal Renegades','#d1102f','crown'],
+ ['DSK','Desert Kings','#a8502a','sun'],['SVW','Savage Wolves','#ff7a00','fang'],
+ ['BLH','Blaze Hunters','#fff23d','flame'],['PHR','Phantom Raiders','#8b2cf5','mask'],
+ ['IRF','Iron Falcons','#c4cbd4','wing'],['VNV','Venom Vipers','#39ff14','diamond'],
+ ['MMV','Mighty Mavericks','#ff3d8f','horns'],['THK','Thunder Hawks','#14e5cc','peak']];
 /* targets follow what the list can supply to ten teams */
 const ROLE_NEED={BAT:5,PACE:7,AR:6,SPIN:3,WK:3}, ROLE_MIN={BAT:4,PACE:6,AR:4,SPIN:3,WK:2}, ROLE_CAP={BAT:7,PACE:8,AR:8,SPIN:4,WK:4};
 const TAG_NAMES={OPN:'Opener',MDL:'Middle order',FIN:'Finisher',PP:'Powerplay',DTH:'Death',MID:'Middle overs',PACE:'Pace',SPIN:'Spin'};
@@ -911,9 +935,9 @@ const logo=(i,s)=>`<img class="logo" style="--ring:${tc(i)};padding:${Math.max(2
 const RC={BAT:'#c99a55',PACE:'#bd6b66',AR:'#63a389',WK:'#6697bd',SPIN:'#9a7fb8'};
 const FLAG={India:'IND',Australia:'AUS',England:'ENG','South Africa':'SA','New Zealand':'NZ','West Indies':'WI','Sri Lanka':'SL',Afghanistan:'AFG',Bangladesh:'BAN',Pakistan:'PAK',Zimbabwe:'ZIM',Ireland:'IRE'};
 const initials=n=>esc(n.split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join(''));
-const INK=['#fff','#fff','#0b0b0c','#fff','#0b0b0c','#fff','#0b0b0c','#0b0b0c','#fff','#0b0b0c'];
+const INK=['#fff','#fff','#fff','#0b0b0c','#0b0b0c','#fff','#0b0b0c','#0b0b0c','#0b0b0c','#0b0b0c'];
 const jersey=(i,s)=>logo(i,Math.round(s*.85)); // team badge wherever a player is shown with a team
-const teamVars=i=>`--c:${tc(i)};--on:${INK[i]}`;
+const teamVars=i=>`--c:${tc(i)};--on:${INK[i]};--card:color-mix(in srgb,${tc(i)},${INK[i]==='#fff'?'#000 24%':'#fff 45%'})`;
 let pf='all',pq='';
 function status(p){return p.team!=null?'sold':S.log.some(l=>l.id===p.id&&l.team==null)?'unsold':'waiting'}
 function line(p){const st=status(p);
@@ -1181,7 +1205,7 @@ strategy(){
   <select id="pl${p.id}" data-plan="${p.id}" aria-label="Selection for ${esc(p.name)}">${[['xi','Playing XI'],['sub','Impact sub'],['bench','Bench']].map(([v,l])=>`<option value="${v}" ${where(p)===v?'selected':''}>${l}</option>`).join('')}</select>${moves(p)}</li>`;
  const pick=(key,label,list)=>`<label><small>${label}</small><select id="p_${key}" data-role="${key}"><option value="">Choose</option>${list.map(p=>`<option value="${p.id}" ${x[key]===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`;
  return `<div class="teamrow">${S.teams.map(t=>`<button class="tile ${t.i===sel?'on':''}" style="${teamVars(t.i)}" data-a="pteam" data-v="${t.i}">${logo(t.i,40)}<span class="tname">${tn(t.i)}</span><span class="small">${planIssues(planOf(t.i)).length?'Incomplete':'Ready'}</span></button>`).join('')}</div>
- <div class="squadhead" style="${teamVars(sel)}">${logo(sel,64)}<h2>${tn(sel)}</h2>
+ <div class="teamview" style="${teamVars(sel)}"><div class="squadhead" style="${teamVars(sel)}">${logo(sel,64)}<h2>${tn(sel)}</h2>
  <div class="facts"><span><small>XI strength</small>${avg(()=>true)}</span><span><small>Batting</small>${avg(p=>['BAT','WK','AR'].includes(p.role))}</span><span><small>Bowling</small>${avg(p=>['PACE','SPIN','AR'].includes(p.role))}</span></div></div>
  <div class="bar">${pick('cap','Captain',xi)}${pick('vc','Vice-captain',xi)}${pick('imp','Impact player (XII)',subs)}<button class="go" data-a="pauto">Auto-pick this team</button><button data-a="pall">Auto-pick all teams</button><button data-a="pcopy">Copy team sheet</button></div>
  <p class="${issues.length?'err':'mute'}" role="status">${issues.length?issues.map(esc).join(' '):'Team sheet is complete.'} ${esc(note)}</p>
@@ -1189,7 +1213,7 @@ strategy(){
  <div class="plan" id="plan"><section class="panel"><h3>Playing XI (${xi.length})</h3><ul class="list one">${xi.map((p,i)=>row(p,i+1)).join('')}</ul></section>
  <div><section class="panel"><h3>Impact substitutes (${subs.length} of 5)</h3><ul class="list one">${subs.map((p,i)=>row(p,i+1)).join('')||'<li>None named</li>'}</ul></section>
  <section class="panel" style="margin-top:12px"><h3>Bench (${bench.length})</h3><ul class="list one tall">${bench.map(p=>row(p,'')).join('')}</ul></section></div></div>
- <p class="mute">Impact rule: name the XI and 5 substitutes. One substitute can replace a player during the match, so XII is your planned choice.</p>`},
+ <p class="mute">Impact rule: name the XI and 5 substitutes. One substitute can replace a player during the match, so XII is your planned choice.</p></div>`},
 auction(){return home()},
 teams(){const t=S.teams[sel],by={};allGroups(S.players);
  const ps=t.squad.map(i=>S.players[i]).sort((a,b)=>b.rating-a.rating);ps.forEach(p=>by[p.country]=(by[p.country]||0)+1);
@@ -1202,20 +1226,20 @@ teams(){const t=S.teams[sel],by={};allGroups(S.players);
   <div class="idf"><small>${{star:'Direct signing',late:'Late signing',trade:'Traded in'}[p.how]||'Auction'}</small><b class="num">${cr(p.price)}</b></div></article>`;
  const need=r=>ROLE_MIN[r]-ps.filter(p=>p.role===r).length;
  return `<div class="teamrow">${S.teams.map(x=>`<button class="tile ${x.i===sel?'on':''}" style="${teamVars(x.i)}" data-a="team" data-v="${x.i}"><span class="th">${logo(x.i,30)}<b>${TEAMS[x.i][0]}</b></span><span class="tname">${tn(x.i)}</span><span class="small num">${x.squad.length}/25</span></button>`).join('')}</div>
- <div class="squadhead" style="${teamVars(sel)}">${jersey(sel,64)}<h2>${tn(sel)}</h2>
+ <div class="teamview" style="${teamVars(sel)}"><div class="squadhead" style="${teamVars(sel)}">${jersey(sel,64)}<h2>${tn(sel)}</h2>
  <div class="facts"><span><small>Players</small>${ps.length}/25</span><span><small>Indians, min 10</small>${indians(S,t)}</span><span><small>Uncapped, min 5</small>${uncapped(S,t)}</span><span><small>Spent</small>${cr(ps.reduce((s,p)=>s+p.price,0))}</span><span><small>Left</small>${cr(t.purse)}</span></div></div>
  <div class="needs">${CATEGORY.map(([r,l])=>{const n=ps.filter(p=>p.role===r).length;return `<button data-a="jump" data-v="cat${r}" class="${need(r)>0?'low':''}"><small>${l}</small><b>${n}</b><span>${need(r)>0?'Needs '+need(r)+' more':'Covered'}</span></button>`}).join('')}</div>
  <div class="shape">${[['OPN','Openers'],['MDL','Middle order'],['FIN','Finishers'],['PP','Powerplay'],['DTH','Death'],['MID','Middle overs']].map(([g,l])=>{const n=tagCount(S,t,g);return `<span class="${n<2?'low':''}">${l}<b class="num">${n}/${TAG_NEED[g]}</b></span>`}).join('')}</div>
  <p class="mute">${Object.entries(by).map(([c,n])=>esc(c)+' '+n).join(', ')}</p>
  ${CATEGORY.map(([r,l])=>{const list=ps.filter(p=>p.role===r);return `<section class="set" id="cat${r}"><div class="sethead"><h2>${l}</h2><span class="mute">${list.length} players, suggested ${ROLE_NEED[r]}</span></div><div class="cards idg">${list.map(card).join('')||'<div class="card empty">No player yet</div>'}</div></section>`}).join('')}
- <p class="mute">${SQUAD-ps.length} open places.</p>`},
+ <p class="mute">${SQUAD-ps.length} open places.</p></div>`},
 market(){
  if(!S.done)return `<div class="panel"><h2>Signings and trades</h2><p>These open when the auction is complete. Use Finish whole auction if you want to get there now.</p></div>`;
  allGroups(S.players);
  const opts=(cur)=>S.teams.map(t=>`<option value="${t.i}" ${t.i===cur?'selected':''}>${tn(t.i)} (${t.squad.length}/25, ${cr(t.purse)})</option>`).join('');
  const t=S.teams[mk.sign],short=CATEGORY.filter(([r])=>roleCount(S,t,r)<ROLE_MIN[r]).map(([r,l])=>l.toLowerCase());
  const free=S.players.filter(p=>p.team==null&&(mk.role==='all'||p.role===mk.role)).sort((a,b)=>b.rating-a.rating);
- const side=(key,sel2)=>`<div class="panel" style="${teamVars(mk[key])};border-top:5px solid var(--c)"><label><small>${key==='a'?'First team':'Second team'}</small><select id="t${key}" data-mk="${key}">${opts(mk[key])}</select></label>
+ const side=(key,sel2)=>`<div class="panel teamfill" style="${teamVars(mk[key])}"><label><small>${key==='a'?'First team':'Second team'}</small><select id="t${key}" data-mk="${key}">${opts(mk[key])}</select></label>
   <ul class="picks" id="picks${key}">${S.teams[mk[key]].squad.map(i=>S.players[i]).sort((a,b)=>b.rating-a.rating).map(p=>`<li><label><input type="checkbox" data-pick="${sel2}" value="${p.id}" ${mk[sel2].includes(p.id)?'checked':''}><span class="who">${unc(p)}${esc(p.name)}<small>${ROLE[p.role]}, rating ${p.rating}</small></span><span class="num">${cr(p.price)}</span></label></li>`).join('')}</ul></div>`;
  const err=tradeError(S,mk.a,mk.b,mk.fa,mk.fb,mk.cash),names=l=>l.map(i=>esc(S.players[i].name)).join(', ')||'no players';
  return `<p class="err" role="status">${esc(mk.msg)}</p>
