@@ -353,6 +353,8 @@ button.trow.on{box-shadow:inset 0 0 0 2px var(--on)}button.trow:hover{filter:bri
 .sp footer{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);margin:0}.sp footer .go{margin-left:auto}
 .rep .bar select{min-width:0;max-width:100%;flex:1 1 180px}.rep .bar input{min-width:0;width:110px}
 @media(max-width:600px){.rep .panel .bar:not(:last-child){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}.rep .bar select,.rep .bar input{width:100%}}
+.ctry{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px;align-items:start;margin-top:12px}.ctry article{padding:0;overflow:hidden;scroll-margin-top:12px}.ctry header{position:static;background:none;margin:0;padding:12px 14px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ctry h3{margin:0}.ctry header small{color:var(--mute)}
+.ctry .wide{grid-column:1/-1}.ctry .wide .res{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
 </style>
 <div class="app">
 <aside class="side"><h1><span class="mark" aria-hidden="true"></span>All Star Auction</h1><nav id="nav" aria-label="Sections"></nav><div id="sidefoot"></div></aside>
@@ -1380,6 +1382,18 @@ function replaceSection(opts){
  <div class="bar"><button class="go" data-a="replace" ${err?'disabled':''}>Release and sign</button><span>${out&&inn?esc(err):''}</span></div></div>
  ${(S.swaps||[]).length?`<h3 style="margin-top:14px">Completed replacements</h3><ul>${S.swaps.map(x=>`<li class="mute">${tn(x.ti)} released ${esc(S.players[x.out].name)} (${cr(x.back)}) and signed ${esc(S.players[x.inn].name)} (${cr(x.price)})</li>`).join('')}</ul>`:''}</section>`;
 }
+/* every signed player, grouped by country: overseas countries first, India last */
+const COUNTRY_ORDER=['Australia','South Africa','England','New Zealand','West Indies','Afghanistan','Sri Lanka','Bangladesh'];
+function countrySection(){
+ const by={};S.players.filter(p=>p.team!=null).forEach(p=>(by[p.country]=by[p.country]||[]).push(p));
+ const rank=c=>c==='India'?99:COUNTRY_ORDER.includes(c)?COUNTRY_ORDER.indexOf(c):50;
+ const list=Object.keys(by).sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
+ return `<section class="set"><div class="sethead"><h2>Sold players by country</h2><span class="mute">Includes pre-signings and later signings</span></div>
+ <div class="bar">${list.map((c,i)=>`<button data-a="jump" data-v="ctry${i}">${esc(c)} ${by[c].length}</button>`).join('')}</div>
+ <div class="ctry">${list.map((c,i)=>{const ps=by[c].sort((a,b)=>b.price-a.price);
+  return `<article class="panel ${c==='India'?'wide':''}" id="ctry${i}"><header><h3>${esc(c)}</h3><small>${ps.length} sold, ${cr(ps.reduce((n,p)=>n+p.price,0))}</small></header>
+  <ul class="res">${ps.map(p=>`<li style="${teamVars(p.team)}">${logo(p.team,26)}<span class="who">${unc(p)}${esc(p.name)}<small>${tn(p.team)}, ${ROLE[p.role]}</small></span><b class="num">${cr(p.price)}</b></li>`).join('')}</ul></article>`}).join('')}</div></section>`;
+}
 const VIEWS={
 summary(){
  if(!S.done)return `<div class="panel"><h2>Auction summary</h2><p>Top bids and team highlights appear here when the auction is complete.</p></div>`;
@@ -1393,6 +1407,7 @@ summary(){
  <div class="stats">${stat('Highest bid',sold[0])}${CATEGORY.map(([r,n])=>stat('Top '+n.toLowerCase().replace(/s$/,''),sold.find(l=>S.players[l.id].role===r))).join('')}${stat('Best value, rated 80+',value&&value.l)}${stat('Top uncapped',sold.find(l=>S.players[l.id].unc))}</div>
  <section class="set"><div class="sethead"><h2>Top 10 auction bids</h2><span class="mute">Pre-signings are listed by team below</span></div>
  <ol class="rank">${sold.slice(0,10).map((l,i)=>`<li style="${teamVars(l.team)}"><span class="n">${i+1}</span>${logo(l.team,30)}<span class="who">${unc(S.players[l.id])}${esc(S.players[l.id].name)}<small>${tn(l.team)}, ${ROLE[S.players[l.id].role]}, rating ${S.players[l.id].rating}</small></span><b class="num">${cr(l.price)}</b></li>`).join('')||'<li>No auction bids.</li>'}</ol></section>
+ ${countrySection()}
  <section class="set"><div class="sethead"><h2>Team highlights</h2><span class="mute">Top 5 are ranked by rating and form</span></div>
  <div class="teamsum">${S.teams.map(t=>{const ps=squad(t),pre=TIERS.map(T=>[T.name,ps.find(p=>p.how===T.how)]),high=ps.filter(p=>!isPre(p)).sort((a,b)=>b.price-a.price)[0],top=ps.slice().sort((a,b)=>eff(b)-eff(a)||b.price-a.price).slice(0,5);
   return `<article class="panel" style="${teamVars(t.i)}"><header>${logo(t.i,44)}<div><h3>${tn(t.i)}</h3><small>${ps.length} players, spent ${cr(ps.reduce((n,p)=>n+p.price,0))}, ${cr(t.purse)} left</small></div></header>
