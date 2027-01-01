@@ -758,14 +758,13 @@ function newAuction(list,seed){
 }
 /* what a player asks for to sign before the auction: the top of his listed range */
 const askOf=p=>p.hi?p.hi*100:p.lo?p.lo*100:STAR;
-/* pre-signings: three per team in one sitting, all by negotiation. Any player may be signed,
-   two marquee names included, but one of the three has to be uncapped */
+/* pre-signings: three per team in one sitting, all by negotiation and all optional. The first two can be
+   any player, two marquee names included; the third is for an uncapped player */
 const TIERS=[{name:'Platinum',how:'star'},{name:'Gold',how:'gold'},{name:'Silver',how:'silver'}];
 const isPre=p=>TIERS.some(t=>t.how===p.how);
 const tierOf=S=>TIERS[(S.offer&&S.offer.tier)||0];
-/* the last signing is tied to an uncapped player while the team has none among its signings */
-const mustUnc=(S,ti,k)=>k===2&&!S.teams[ti].squad.some(id=>isPre(S.players[id])&&S.players[id].unc);
-const tierList=(S,ti,k)=>S.players.filter(p=>!mustUnc(S,ti,k)||p.unc).sort((a,b)=>b.rating-a.rating);
+const uncOnly=k=>k===2;
+const tierList=(players,k)=>players.filter(p=>!uncOnly(k)||p.unc).sort((a,b)=>b.rating-a.rating);
 const signable=(S,t,p)=>p.team==null&&!S.asked[t.i].includes(p.id)&&(p.country==='India'||fromCountry(S,t,p.country)<MAX_CTRY);
 /* the next open signing: a team fills all three before the following team starts */
 const slot=(ti,k)=>ti+':'+k;
@@ -786,11 +785,11 @@ function starOffer(S){
   const budget=3000+rand(S)*3000,can=open.filter(x=>askOf(x)<=Math.min(budget,t.purse)).sort((a,b)=>b.rating-a.rating);
   const top=(can.length?can:open.slice().sort((a,b)=>askOf(a)-askOf(b))).slice(0,8);p=top[rand(S)*top.length|0];
  }else{
-  const second=k===1&&rand(S)<.3,unc=mustUnc(S,t.i,k);
-  const pick=f=>tierList(S,t.i,k).filter(x=>f(x)&&signable(S,t,x)&&rangeOf(x).hi<=t.purse)
+  const second=k===1&&rand(S)<.3,unc=uncOnly(k);
+  const pick=f=>tierList(S.players,k).filter(x=>f(x)&&signable(S,t,x)&&rangeOf(x).hi<=t.purse)
    .map(x=>({x,s:x.rating+12*Math.min(2,wantOf(S,t,x))+rand(S)*6})).sort((a,b)=>b.s-a.s).slice(0,3);
   let top=pick(x=>unc?x.unc:second?x.set==='M':x.set!=='M'&&!x.unc);
-  if(!top.length)top=pick(x=>x.set!=='M');
+  if(!top.length)top=pick(x=>unc?x.unc:x.set!=='M');
   p=top.length?top[rand(S)*top.length|0].x:null;
  }
  if(!p){(S.skipped=S.skipped||[]).push(slot(t.i,k));S.offer=null;return starOffer(S)}
@@ -829,9 +828,7 @@ function makeOffer(S){
 }
 function signStar(S,ti,id,price){const p=S.players[id],T=tierOf(S);give(S,p,ti,price||Math.min(S.teams[ti].purse,floorOf(S,p)),T.how);S.offer=null;starOffer(S)}
 function rejectStar(S){const o=S.offer;S.asked[o.team].push(o.id);S.offer=null;return starOffer(S)}
-function skipStar(S){if(mustUnc(S,S.offer.team,S.offer.tier||0))return S.offer;(S.skipped=S.skipped||[]).push(slot(S.offer.team,S.offer.tier||0));S.offer=null;return starOffer(S)}
-/* skipping everything still signs each team its required uncapped player */
-function skipAll(S){let o;while((o=starOffer(S))){if(mustUnc(S,o.team,o.tier))signStar(S,o.team,o.id);else skipStar(S)}}
+function skipStar(S){(S.skipped=S.skipped||[]).push(slot(S.offer.team,S.offer.tier||0));S.offer=null;return starOffer(S)}
 function autoStars(S){let o;while((o=starOffer(S)))signStar(S,o.team,o.id)}
 const ROLE_ORDER=['BAT','PACE','AR','WK','SPIN'];
 function allGroups(players){
@@ -1324,13 +1321,13 @@ function broadcast(){
  let p=null,title='Ready to start',team=null,bar='',dock='';
  if(S.offer){
   const o=talk(S),T=tierOf(S),k=o.tier||0,{min,max}=offerLimits(S),{lo,hi}=rangeOf(S.players[o.id]),left=3-o.tries;
-  p=S.players[o.id];team=o.team;title=`${T.name} signing, ${mustUnc(S,team,k)?'uncapped player required':'any player'}, team ${team+1} of 10`;
+  p=S.players[o.id];team=o.team;title=`${T.name} signing, ${uncOnly(k)?'uncapped player':'any player'}, team ${team+1} of 10`;
   bar=ratingCard(p,'Listed range',cr(lo)+' to '+cr(hi))+starCard(p,team)+bidCard('He asks',cr(o.ask),team,'Talking with');
   const slots=TIERS.map((S2,n)=>{const got=S.players.find(x=>x.how===S2.how&&x.team===team);
    return `<li class="${n===k?'on':got?'done':''}"><b>${S2.name}</b>${got?esc(got.name)+', '+cr(got.price):n===k?'Talking now':(S.skipped||[]).includes(slot(team,n))?'Skipped':'Next'}</li>`}).join('');
   dock=`<div class="dock"><ol class="slots" aria-label="Signings for ${tn(team)}">${slots}</ol>${o.note?`<p class="counter" role="status">He turned down ${cr(o.last)} and now asks ${cr(o.ask)}. ${left} ${left===1?'offer':'offers'} left before he walks away.</p>`:''}<div id="nego">${negoRead()}</div>
   <div class="nctl">${[[-100,'- 1 Cr'],[-25,'- 25 L']].map(([v,l])=>`<button data-a="bump" data-v="${v}">${l}</button>`).join('')}<input id="offerR" type="range" min="${min}" max="${max}" step="25" value="${o.offer}" aria-label="Offer in lakh">${[[25,'+ 25 L'],[100,'+ 1 Cr']].map(([v,l])=>`<button data-a="bump" data-v="${v}">${l}</button>`).join('')}</div>
-  <div class="bar"><button class="go" data-a="offer">Make offer</button><button data-a="meet">Meet his ask</button><button class="no" data-a="nostar">Another player</button>${mustUnc(S,team,k)?'':'<button data-a="skipstar">Skip this signing</button>'}<button data-a="autostar">Settle all automatically</button><button data-a="skipall">Skip all remaining</button></div></div>`;
+  <div class="bar"><button class="go" data-a="offer">Make offer</button><button data-a="meet">Meet his ask</button><button class="no" data-a="nostar">Another player</button><button data-a="skipstar">Skip this signing</button><button data-a="autostar">Settle all automatically</button><button data-a="skipall">Skip all remaining</button></div></div>`;
  }else if(S.done){
   title='Auction complete';
   dock=`<div class="dock"><p>${S.teams.filter(t=>t.squad.length===SQUAD).length} of 10 squads are full.</p><div class="bar"><button class="go" data-a="view" data-v="summary">See auction summary</button><button data-a="view" data-v="strategy">Pick captains and XIs</button><button data-a="view" data-v="market">Sign players and trade</button><button data-a="copy">Copy all squads</button></div><p>${esc(note)}</p></div>`;
@@ -1359,10 +1356,10 @@ function broadcast(){
 /* name search and type filter over the signing list */
 function filterElig(){const q=eq.trim().toLowerCase();document.querySelectorAll('li[data-n]').forEach(li=>li.hidden=!!q&&!li.dataset.n.includes(q))}
 function eligibleList(){
- allGroups(S.players);const T=tierOf(S),k=S.offer.tier||0,t=S.teams[S.offer.team],req=mustUnc(S,t.i,k);
+ allGroups(S.players);const T=tierOf(S),k=S.offer.tier||0,t=S.teams[S.offer.team],req=uncOnly(k);
  const kind=x=>x.unc?'unc':x.set==='M'?'mq':'cap',KIND={mq:'Marquee',cap:'Capped',unc:'Uncapped'};
  const show=req?'all':ef,q=eq.trim().toLowerCase();
- const list=tierList(S,t.i,k).filter(x=>x.team==null&&(show==='all'||kind(x)===show)&&(x.country==='India'||fromCountry(S,t,x.country)<MAX_CTRY));
+ const list=tierList(S.players,k).filter(x=>x.team==null&&(show==='all'||kind(x)===show)&&(x.country==='India'||fromCountry(S,t,x.country)<MAX_CTRY));
  const chips=req?'':`<div class="efil">${[['all','All'],['mq','Marquee'],['cap','Capped'],['unc','Uncapped']].map(([v,l])=>`<button class="${ef===v?'on':''}" data-a="ef" data-v="${v}" aria-pressed="${ef===v}">${l}</button>`).join('')}</div>`;
  return card(T.name+': '+(req?'uncapped player':'any player'),'Tap to talk',`<div class="etools"><input id="eq" type="search" placeholder="Search player" aria-label="Search player" value="${esc(eq)}">${chips}</div><ul class="rows scr" data-scroll="elig${k}">${list.map(x=>`<li class="pick ${S.offer.id===x.id?'sel':''}" data-n="${esc(x.name.toLowerCase())}" ${q&&!x.name.toLowerCase().includes(q)?'hidden':''}><button data-a="give" data-v="${x.id}"><i class="dot" style="background:${RC[x.role]}"></i><span class="who">${esc(x.name)}<small>${KIND[kind(x)]}, ${tagText(x)}, ${x.rating}</small></span><span class="pr num">${cr(rangeOf(x).hi)}<small>asks</small></span></button></li>`).join('')}</ul>`,'grow');
 }
@@ -1504,7 +1501,7 @@ setup(){const list=pool(),errsNow=checkPool(list);
  <textarea id="csv" aria-label="Players to add" placeholder="Player Name, India, SPIN, 2, 80">${esc(draft??'')}</textarea>
  <div class="bar"><button class="go" data-a="add">Add to list</button><button data-a="load">Replace whole list</button></div></div>
  <div class="panel" style="margin-top:16px"><h2>Team names</h2><div class="setup">${TEAMS.map((t,i)=>`<label>${logo(i,34)}<input id="n${i}" data-n="${i}" value="${tn(i)}" style="flex:1;min-width:0" aria-label="Team name"></label>`).join('')}</div></div>
- <div class="panel" style="margin-top:16px"><h2>Rules</h2><p>Purse 220 Cr. Squad of 25. Before the auction each team in turn makes up to three signings in one sitting. Any player can be signed, including two marquee players, but one of the three must be uncapped. Each player asks for the top of his listed range (2 Cr if none is listed), may settle for less, and walks away after three refused offers. At least 10 Indians and 5 uncapped. At most 5 from any one overseas country. Sets run: one marquee set, capped set 1, uncapped set 1, capped set 2, uncapped set 2, capped set 3. Players sell within their listed price range; marquee players can go higher. Players marked second round stay unsold in round 1. Bids rise by 25 lakh, and by 50 lakh from 10 Cr.</p></div>`}
+ <div class="panel" style="margin-top:16px"><h2>Rules</h2><p>Purse 220 Cr. Squad of 25. Before the auction each team in turn makes up to three signings in one sitting. The first two can be any player, including two marquee players. The third is for an uncapped player. Any signing can be skipped. Each player asks for the top of his listed range (2 Cr if none is listed), may settle for less, and walks away after three refused offers. At least 10 Indians and 5 uncapped. At most 5 from any one overseas country. Sets run: one marquee set, capped set 1, uncapped set 1, capped set 2, uncapped set 2, capped set 3. Players sell within their listed price range; marquee players can go higher. Players marked second round stay unsold in round 1. Bids rise by 25 lakh, and by 50 lakh from 10 Cr.</p></div>`}
 };
 function rows(){const s=q.toLowerCase();
  const sel=(i,f,cur,opts)=>`<select data-i="${i}" data-f="${f}" aria-label="${f}">${opts.map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('')}</select>`;
@@ -1534,7 +1531,7 @@ document.addEventListener('click',e=>{
  else if(a==='offer'){const o=talk(S),ti=o.team,id=o.id,T=tierOf(S),r=makeOffer(S);sfx(r==='deal'?'sign':'no');save();if(r==='deal')celebrate(ti,id,S.players[id].price,T.name+' signing')}
  else if(a==='nostar'){sfx('no');rejectStar(S);save()}
  else if(a==='skipstar'){skipStar(S);save()}
- else if(a==='skipall'){skipAll(S);save()}
+ else if(a==='skipall'){while(S.offer)skipStar(S);save()}
  else if(a==='ef')ef=v;
  else if(a==='give'){S.offer={team:S.offer.team,id:+v,tier:S.offer.tier||0};sfx('ask');save()}
  else if(a==='autostar'){sfx('sign');autoStars(S);save()}
