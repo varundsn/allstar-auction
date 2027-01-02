@@ -878,6 +878,11 @@ function maxBid(S,t,p){
   if(left<=S.teams.reduce((s,x)=>s+Math.max(0,MIN_UNC-uncapped(S,x)),0))return 0;
  }
  const need=Math.max(0,MIN_IND-indians(S,t));
+ /* keep enough capped Indians for teams that can no longer make up the minimum with uncapped players */
+ if(p.country==='India'&&!p.unc){
+  const short=x=>Math.max(0,MIN_IND-indians(S,x)-(MAX_UNC-uncapped(S,x)));
+  if(!short(t)&&S.players.filter(x=>x.team==null&&!x.unc&&x.country==='India').length<=S.teams.reduce((s,x)=>s+short(x),0))return 0;
+ }
  if(p.country!=='India'){
   if(need>=open)return 0;
   if(fromCountry(S,t,p.country)>=MAX_CTRY)return 0;
